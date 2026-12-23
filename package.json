@@ -1,13 +1,16 @@
 {
-  "name": "tag-converter",
-  "version": "0.1.0",
+  "name": "ram-danbooru-tags-kr",
+  "private": true,
+  "version": "0.0.1",
   "description": "Convert RAM and Danbooru/WD Korean tag CSV datasets into a normalized SQLite database with FTS5 search",
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "build": "bun src/prepare.ts",
     "convert": "bun src/cli.ts"
   },
   "devDependencies": {
+    "@tsconfig/bun": "^1.0.12",
     "@types/bun": "latest"
   }
 }

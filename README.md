@@ -28,17 +28,17 @@ bun run tools/tag-converter/src/cli.ts \
 
 ## SQLite 스키마
 
-| 테이블 | 설명 |
-| --- | --- |
-| `meta` | 스키마 버전, 생성 시각, 건수, 원본 파일명 |
-| `ram_tags` | RAM 태그 (`id`, `tag`, `tag_zh`, `tag_ko`, `description_ko`) |
-| `ram_tags_fts` | `ram_tags`용 FTS5 (`trigram`, 3글자 이상 부분 검색) |
-| `ram_tags_fts_word` | `ram_tags`용 FTS5 (`unicode61`, 1~2글자 어절 접두사 검색) |
-| `wd_tags` | WD 태그 (`id`, `tag`, `tag_ko`, `danbooru_category`, `post_count`, `category_1`, `category_2`, `category_3`, `description_ko`, `is_copyright_tag`) |
-| `wd_tag_keywords` | WD `<키워드>` 1:N 자식 테이블 (`tag_id`, `seq`, `keyword`) |
-| `wd_tag_related` | WD `<연관태그>` 1:N 자식 테이블 (`tag_id`, `seq`, `related_tag`) |
-| `wd_tags_fts` | `wd_tags`용 FTS5 (`trigram`, 3글자 이상 부분 검색, `rowid = wd_tags.id`) |
-| `wd_tags_fts_word` | `wd_tags`용 FTS5 (`unicode61`, 1~2글자 어절 접두사 검색, `rowid = wd_tags.id`) |
+| 테이블              | 설명                                                                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meta`              | 스키마 버전, 생성 시각, 건수, 원본 파일명                                                                                                          |
+| `ram_tags`          | RAM 태그 (`id`, `tag`, `tag_zh`, `tag_ko`, `description_ko`)                                                                                       |
+| `ram_tags_fts`      | `ram_tags`용 FTS5 (`trigram`, 3글자 이상 부분 검색)                                                                                                |
+| `ram_tags_fts_word` | `ram_tags`용 FTS5 (`unicode61`, 1~2글자 어절 접두사 검색)                                                                                          |
+| `wd_tags`           | WD 태그 (`id`, `tag`, `tag_ko`, `danbooru_category`, `post_count`, `category_1`, `category_2`, `category_3`, `description_ko`, `is_copyright_tag`) |
+| `wd_tag_keywords`   | WD `<키워드>` 1:N 자식 테이블 (`tag_id`, `seq`, `keyword`)                                                                                         |
+| `wd_tag_related`    | WD `<연관태그>` 1:N 자식 테이블 (`tag_id`, `seq`, `related_tag`)                                                                                   |
+| `wd_tags_fts`       | `wd_tags`용 FTS5 (`trigram`, 3글자 이상 부분 검색, `rowid = wd_tags.id`)                                                                           |
+| `wd_tags_fts_word`  | `wd_tags`용 FTS5 (`unicode61`, 1~2글자 어절 접두사 검색, `rowid = wd_tags.id`)                                                                     |
 
 ## 쿼리 예시
 

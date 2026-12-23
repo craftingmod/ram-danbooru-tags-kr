@@ -1,12 +1,15 @@
-import type { Database } from "bun:sqlite";
+import type { Database } from "bun:sqlite"
 
-export const SCHEMA_VERSION = "1";
+export const SCHEMA_VERSION = "1"
 
 export interface SchemaOptions {
-  fts: boolean;
+  fts: boolean
 }
 
-export function createSchema(db: Database, options: SchemaOptions = { fts: true }): void {
+export function createSchema(
+  db: Database,
+  options: SchemaOptions = { fts: true },
+): void {
   db.exec(`
     CREATE TABLE meta (
       key   TEXT PRIMARY KEY,
@@ -68,7 +71,7 @@ export function createSchema(db: Database, options: SchemaOptions = { fts: true 
     );
 
     CREATE INDEX idx_wd_tag_related_target ON wd_tag_related(related_tag COLLATE NOCASE);
-  `);
+  `)
 
   if (options.fts) {
     db.exec(`
@@ -107,6 +110,6 @@ export function createSchema(db: Database, options: SchemaOptions = { fts: true 
         description_ko,
         tokenize='unicode61'
       );
-    `);
+    `)
   }
 }

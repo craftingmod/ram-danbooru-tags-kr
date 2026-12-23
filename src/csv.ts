@@ -2,54 +2,54 @@
  * RFC 4180 compliant CSV parser with UTF-8 BOM handling.
  */
 export function parseCsv(input: string): string[][] {
-  const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let inQuotes = false;
+  const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ""
+  let inQuotes = false
 
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+    const ch = text[i]
 
     if (inQuotes) {
       if (ch === '"') {
         if (text[i + 1] === '"') {
-          field += '"';
-          i++;
+          field += '"'
+          i++
         } else {
-          inQuotes = false;
+          inQuotes = false
         }
       } else {
-        field += ch;
+        field += ch
       }
-      continue;
+      continue
     }
 
     if (ch === '"') {
-      inQuotes = true;
+      inQuotes = true
     } else if (ch === ",") {
-      row.push(field);
-      field = "";
+      row.push(field)
+      field = ""
     } else if (ch === "\r") {
-      if (text[i + 1] === "\n") i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
+      if (text[i + 1] === "\n") i++
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ""
     } else if (ch === "\n") {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ""
     } else {
-      field += ch;
+      field += ch
     }
   }
 
   if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
+    row.push(field)
+    rows.push(row)
   }
 
-  return rows;
+  return rows
 }
