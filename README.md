@@ -1,74 +1,52 @@
-# tag-converter
+## ram-danbooru-tags-kr
 
-RAM(Recognize Anything Model) 및 WD/Danbooru 한국어 태그 CSV를 정규화된 단일 SQLite 데이터베이스(`bun:sqlite`, 외부 의존성 없음)로 변환하는 도구입니다.
+[nyantong](https://github.com/nyantong)님 기반 mengod-hf님의 [danbooru-tags-kr](https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr) 번역 데이터셋과 LLM으로 자체 번역한 [recognize anything](https://github.com/xinyu1205/recognize-anything) 한국어 번역 데이터셋을 SQLite로 빌드하는 스크립트 입니다.
 
-## 요구 사항
+실제 데이터셋 및 결과물은 [HuggingFace](https://huggingface.co/datasets/craftingmod/ram-danbooru-tags-kr)에서 확인 가능합니다.
 
-- [Bun](https://bun.sh/) (내장 `bun:sqlite` 사용)
+## 빌드 방법
 
-## 사용법
+[Bun 설치](https://bun.com/docs/quickstart) 후
 
-```bash
-bun run tools/tag-converter/src/cli.ts \
-  --ram ./models/ram_tag_list_ko.csv \
-  --wd ./models/danbooru-tags-wrt-kr-2026-11-10.csv \
-  --wd-map ./models/wd_tag_keyword_map.csv \
-  --out ./models/tags.sqlite
+```sh
+bun run build                  # data/에 fetch 후 dist/tags.sqlite 생성
+bun run build --no-fts         # FTS5 없이 dist/tags_nofts.sqlite 생성
+bun run build --force          # CSV 강제 재다운로드 후 빌드
+bun run build --out ./out.sqlite
 ```
 
-`--ram` 또는 `--wd` 중 하나만 지정해서 변환할 수도 있습니다. FTS5 가상 테이블 없이 경량 정규화 DB만 생성하려면 `--no-fts` 옵션을 추가하세요.
+## 테이블 구조
 
-## 입력 CSV 형식
+### `ram_tags`
 
-- **RAM CSV** (헤더 포함 5컬럼): `index,영문 원문,중국어 원문,한국어 번역,한국어 설명`
-- **WD CSV** (헤더 없음 4컬럼): `tag,danbooru_category(0~5),post_count,raw_string`
-  - `raw_string`: `[cat1 > cat2 > cat3] 설명. <키워드> kw1, kw2. <연관태그> rel1, rel2.`
+RAM(Recognize Anything Model) 태그 테이블입니다.
 
-- **WD 대표 키워드 맵 CSV** (선택, `--wd-map`, 2컬럼): `tag,keyword` (`wd_tags.tag_ko`에 매핑)
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| `id` | `INTEGER PRIMARY KEY` | 원본 CSV 인덱스 |
+| `tag` | `TEXT NOT NULL UNIQUE` | 영문 태그 원문 |
+| `tag_zh` | `TEXT NOT NULL` | 중국어 태그 원문 |
+| `tag_ko` | `TEXT NOT NULL` | 한국어 번역 |
+| `description_ko` | `TEXT NOT NULL` | 한국어 설명 |
 
-## SQLite 스키마
+### `wd_tags`
 
-| 테이블              | 설명                                                                                                                                               |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `meta`              | 스키마 버전, 생성 시각, 건수, 원본 파일명                                                                                                          |
-| `ram_tags`          | RAM 태그 (`id`, `tag`, `tag_zh`, `tag_ko`, `description_ko`)                                                                                       |
-| `ram_tags_fts`      | `ram_tags`용 FTS5 (`trigram`, 3글자 이상 부분 검색)                                                                                                |
-| `ram_tags_fts_word` | `ram_tags`용 FTS5 (`unicode61`, 1~2글자 어절 접두사 검색)                                                                                          |
-| `wd_tags`           | WD 태그 (`id`, `tag`, `tag_ko`, `danbooru_category`, `post_count`, `category_1`, `category_2`, `category_3`, `description_ko`, `is_copyright_tag`) |
-| `wd_tag_keywords`   | WD `<키워드>` 1:N 자식 테이블 (`tag_id`, `seq`, `keyword`)                                                                                         |
-| `wd_tag_related`    | WD `<연관태그>` 1:N 자식 테이블 (`tag_id`, `seq`, `related_tag`)                                                                                   |
-| `wd_tags_fts`       | `wd_tags`용 FTS5 (`trigram`, 3글자 이상 부분 검색, `rowid = wd_tags.id`)                                                                           |
-| `wd_tags_fts_word`  | `wd_tags`용 FTS5 (`unicode61`, 1~2글자 어절 접두사 검색, `rowid = wd_tags.id`)                                                                     |
+WD/Danbooru 태그 테이블입니다.
 
-## 쿼리 예시
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | 태그 고유 ID |
+| `tag` | `TEXT NOT NULL UNIQUE` | 영문 태그 원문 |
+| `tag_ko` | `TEXT` | 대표 한국어 키워드 (`wd_tag_keyword_map.csv` 매핑, 없으면 `NULL`) |
+| `danbooru_category` | `INTEGER NOT NULL` | Danbooru 카테고리 코드 (0~5) |
+| `post_count` | `INTEGER NOT NULL DEFAULT 0` | 게시물 수 |
+| `category_1` | `TEXT` | 1차 분류 |
+| `category_2` | `TEXT` | 2차 분류 |
+| `category_3` | `TEXT` | 3차 분류 |
+| `description_ko` | `TEXT NOT NULL` | 한국어 설명 |
+| `is_copyright_tag` | `INTEGER NOT NULL DEFAULT 0` | 저작권 태그 여부 (`0` 또는 `1`) |
 
-```sql
--- 1. WD 자동완성 (정확 일치 최상단 + 나머지는 post_count DESC)
---    1~2글자: wd_tags_fts_word MATCH '여자*'
---    3글자+:  wd_tags_fts MATCH '"고해상도"'
-WITH exact_hits AS (
-  SELECT id, 1 AS tier FROM wd_tags WHERE tag = '여자' COLLATE NOCASE
-  UNION
-  SELECT tag_id AS id, 1 AS tier FROM wd_tag_keywords WHERE keyword = '여자' COLLATE NOCASE
-),
-fts_hits AS (
-  SELECT rowid AS id, 2 AS tier FROM wd_tags_fts_word WHERE wd_tags_fts_word MATCH '여자*'
-),
-merged AS (
-  SELECT id, MIN(tier) AS tier
-  FROM (SELECT * FROM exact_hits UNION ALL SELECT * FROM fts_hits)
-  GROUP BY id
-)
-SELECT w.tag, w.post_count, w.category_1, w.category_2, w.description_ko
-FROM merged m
-JOIN wd_tags w ON w.id = m.id
-ORDER BY m.tier ASC, w.post_count DESC
-LIMIT 20;
+## 라이센스
 
--- 2. RAM 한글 검색 (1~2글자는 ram_tags_fts_word, 3글자 이상은 ram_tags_fts)
-SELECT r.id, r.tag, r.tag_ko, r.description_ko
-FROM ram_tags_fts_word f
-JOIN ram_tags r ON r.id = f.rowid
-WHERE ram_tags_fts_word MATCH '에어*'
-LIMIT 20;
-```
+[LICENSE](./LICENSE) 및
+[THIRD_PARTY_LICENSE](./THIRD_PARTY_LICENSE.md)를 참조해주세요.
